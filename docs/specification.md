@@ -1,6 +1,6 @@
 # Open Project Specification — Emergency Mesh Network
 
-> Draft — 20 November 2026
+> Draft — 29 November 2026
 
 ## Overview and goals
 
@@ -85,12 +85,12 @@ Features are split into a mandatory core, on which we ask to be evaluated, and o
 | N4 | Store-and-forward: message queue for temporarily unreachable nodes | Protocol |
 | N5 | End-to-end delivery acknowledgement | Protocol |
 | N6 | End-to-end encryption and message authentication | Security |
-| N7 | Minimal web page served by the ESP32 to write and read messages | Firmware |
+| N7 | Minimal web page served by the ESP32 to write and read messages, over a protected access point: password per node set at enrollment, off by default, enabled by a button and switched off automatically after a few minutes | Firmware |
 | N8 | Priority SOS message with position | Firmware + Protocol |
 | N9 | Device firmware: screen, buttons, network status, terminal or relay mode | Firmware |
 | N10 | Swappable radio layer: the same protocol runs on ESP-NOW and on LoRa | Protocol + Firmware |
 | N11 | PC network simulator using the same protocol code | Testing |
-| N12 | Closed membership: a node joins the network only after physical enrollment (e.g. button or serial) and can be revoked if lost or compromised | Security |
+| N12 | Closed membership: per-node keys loaded at physical enrollment (serial); a lost or compromised node is revoked by a broadcast signed by the enrollment station | Security |
 
 **Optional extensions**
 
@@ -103,6 +103,15 @@ Features are split into a mandatory core, on which we ask to be evaluated, and o
 | E5 | Fixed node with an environmental sensor that raises alerts on the network |
 
 Open question: the maximum message length will be set after the first radio tests (roughly 150 characters, given the space taken by header and encryption).
+
+### Closed membership design
+
+- **Enrollment:** an enrollment station (a laptop connected over serial) gives each node its own key pair and the list of members with their public keys. The station has its own key, known to every node.
+- **Messages:** encrypted for the recipient and signed by the sender. Relays cannot read them (C6); a node without keys can neither read nor send (C13).
+- **Revocation:** a revocation message signed by the enrollment station is broadcast on the mesh. Every node adds the revoked node to a deny list: its packets are dropped and nothing is encrypted for it anymore.
+- **Out of scope:** key rotation and forward secrecy.
+
+The library that implements this scheme is chosen in #9.
 
 ## Operational requirements
 
@@ -151,12 +160,12 @@ Work is split into independent modules: the core depends on protocol and hardwar
 | Role | Person | Modules | Features |
 | --- | --- | --- | --- |
 | Lead and mesh protocol | everonel | Mesh protocol, radio abstraction interface, SOS priority queue | N1–N5, N8 (protocol), N10 (interface) |
-| Firmware, hardware and interface | lemarino | ESP-NOW and LoRa drivers, duty-cycle control, board bring-up, reference node and assembly guide | N10 (drivers), C12 |
-| Firmware, hardware and interface | gpirozzi | Screen and buttons, GPS and device side of SOS, minimal web page | N7, N8 (device), N9 |
+| Firmware and hardware | lemarino | ESP-NOW and LoRa drivers, duty-cycle control, board bring-up, reference node and assembly guide | N10 (drivers), C12 |
+| Firmware and device | gpirozzi | Screen and buttons, GPS and device side of SOS, minimal web page | N7, N8 (device), N9 |
 | Security | lotrapan | Encryption, authentication, replay protection, node enrollment and revocation, security tests | N6, N12 |
 | Testing and integration | marboccu | PC simulator, automated tests and CI, simulator scenarios, checklist runs | N11, C1–C13 |
 
-Shared features are split along the radio abstraction: the lead defines the interface that the protocol uses, and lemarino implements the ESP-NOW and LoRa drivers behind it. The simulator is a third implementation of the same interface, owned by testing and integration. lemarino and gpirozzi work as a pair on firmware, hardware and the interface, and review each other's pull requests. Optional extensions are picked up by whoever has finished their core work.
+Shared features are split along the radio abstraction: the lead defines the interface that the protocol uses, and lemarino implements the ESP-NOW and LoRa drivers behind it. The simulator is a third implementation of the same interface, owned by testing and integration. lemarino and gpirozzi work as a pair on firmware and hardware, and review each other's pull requests. Optional extensions are picked up by whoever has finished their core work.
 
 **How we work**
 
@@ -175,10 +184,10 @@ The project lasts 6 months from the validation of this specification; the start 
 flowchart TB
     F1["<b>Month 1 — Foundations</b><br/>Packet format frozen; ESP-NOW prototype with 2–3 ESP32 boards<br/>Basic PC simulator, choice of encryption library, hardware ordered"]
     G1{{"Milestone: packet format frozen,<br/>modules work in parallel"}}
-    F2["<b>Months 2–3 — Network core</b><br/>Multi-hop, deduplication, queue and acknowledgements on simulator and ESP-NOW<br/>Screen and button firmware, first version of the interface<br/>Reference node, assembly guide and team assembly session"]
+    F2["<b>Months 2–3 — Network core</b><br/>Multi-hop, deduplication, queue and acknowledgements on simulator and ESP-NOW<br/>Screen and button firmware<br/>Reference node, assembly guide and team assembly session"]
     F3["<b>Month 4 — LoRa and security</b><br/>Move to LoRa modules with duty-cycle control<br/>Encryption and authentication integrated into the protocol, replay protection"]
     G2{{"Milestone: encrypted message over 3 hops on LoRa"}}
-    F4["<b>Month 5 — Integration</b><br/>SOS with position, complete interface, test mode for the demo<br/>Node enrollment and revocation<br/>Full internal run of checklist C1–C13"]
+    F4["<b>Month 5 — Integration</b><br/>SOS with position, minimal web page, test mode for the demo<br/>Node enrollment and revocation<br/>Full internal run of checklist C1–C13"]
     F5["<b>Month 6 — Polish</b><br/>Bug fixing, documentation, demo rehearsals<br/>Extensions only if the core is complete"]
     G3{{"Final evaluation"}}
 
@@ -187,7 +196,7 @@ flowchart TB
     style G1 stroke-width:3px
 ```
 
-The first milestone is the most important: until the packet format is frozen, security and interface cannot move forward on their own.
+The first milestone is the most important: until the packet format is frozen, security and firmware cannot move forward on their own.
 
 ## Risks and mitigations
 
@@ -214,9 +223,9 @@ The final evaluation checks these requirements one by one with a live test. Exte
 | C5 | The sender receives a delivery acknowledgement | The acknowledgement appears on the sending node |
 | C6 | An intermediate node cannot read the content | Show the packet captured on the intermediate node: it is encrypted |
 | C7 | A tampered or replayed message is discarded | Resend a captured packet: the node rejects it |
-| C8 | A message can be written and read from the interface | Live use of the web page served by the node |
+| C8 | A message can be written and read from the interface | Live use of the web page served by the node; the access point is off until the button is pressed and requires the node's password |
 | C9 | An SOS with position overtakes other messages | Full queue, the SOS arrives first |
 | C10 | The same protocol works on ESP-NOW and on LoRa | Same demo with both radio types |
 | C11 | The simulator runs a network of at least 10 nodes | Run the simulator and its tests |
 | C12 | Power and duty cycle stay within legal limits | Show the settings in the code and the duty-cycle counter |
-| C13 | An unenrolled or revoked node can neither send nor read messages | Send from an unenrolled node and from a revoked node: no member accepts their messages, and they cannot decrypt the traffic |
+| C13 | An unenrolled or revoked node can neither send nor read messages | Send from an unenrolled node and from a revoked node: every member drops their packets; messages are never encrypted for them |

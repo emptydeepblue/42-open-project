@@ -136,7 +136,7 @@ test/             automated tests (run with pio test -e native)
 | --- | --- |
 | everonel | Lead, mesh protocol |
 | lemarino | Firmware and hardware: radio drivers, duty cycle, board bring-up, assembly guide |
-| gpirozzi | Firmware and interface: screen, buttons, GPS, minimal web page |
+| gpirozzi | Firmware and device: screen, buttons, GPS, minimal web page |
 | lotrapan | Security |
 | marboccu | Testing and integration: simulator, tests, CI |
 

@@ -23,7 +23,7 @@ See [Onboarding](docs/onboarding.md): issue → branch → commit → pull reque
 | --- | --- |
 | everonel | Lead, mesh protocol |
 | lemarino | Firmware and hardware |
-| gpirozzi | Firmware and interface |
+| gpirozzi | Firmware and device |
 | lotrapan | Security |
 | marboccu | Testing and integration |
 
