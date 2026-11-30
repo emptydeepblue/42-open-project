@@ -172,7 +172,7 @@ Shared features are split along the radio abstraction: the lead defines the inte
 **How we work**
 
 - A team Slack channel and a short weekly meeting
-- A single Git repository, with every change reviewed by another member through a pull request
+- A shared GitHub repository, with every change reviewed by another member through a pull request; the 42 repository (Vogsphere) receives the validated work for the evaluation
 - Open decisions are discussed in repository issues, one per topic
 - The packet format is frozen within the first month, so modules can be developed in parallel
 

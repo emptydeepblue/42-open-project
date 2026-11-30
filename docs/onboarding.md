@@ -113,6 +113,7 @@ You don't close issues from commits: write `Closes #5` in the **pull request des
 ## 4. Rules
 
 - **Never push directly to `main`**: every change reaches `main` through a pull request
+- **We work on GitHub only.** The 42 repository (Vogsphere) is only for the evaluation: the lead pushes `main` there, nobody works on it directly
 - **Every pull request needs approval from at least one other member** before it is merged. You never merge your own unreviewed PR.
 - **Never commit the 42 subject PDFs**: the repo is public. They are ignored by `.gitignore`, so don't force them in.
 - Add files by name (`git add path/to/file`), not with `git add .`
