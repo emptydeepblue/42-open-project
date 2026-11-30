@@ -29,4 +29,4 @@ See [Onboarding](docs/onboarding.md): issue → branch → commit → pull reque
 
 ## License
 
-To be decided together.
+[MIT](LICENSE).
