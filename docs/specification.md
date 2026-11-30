@@ -1,6 +1,6 @@
 # Open Project Specification — Emergency Mesh Network
 
-> Draft — 29 November 2026
+> Draft — 30 November 2026
 
 ## Overview and goals
 
@@ -79,7 +79,7 @@ Features are split into a mandatory core, on which we ask to be evaluated, and o
 
 | ID | Feature | Module |
 | --- | --- | --- |
-| N1 | Sending and receiving short text messages between two nodes, without infrastructure | Protocol |
+| N1 | Sending and receiving short text messages (up to 100 bytes) between two nodes, without infrastructure | Protocol |
 | N2 | Multi-hop relay across at least 3 hops | Protocol |
 | N3 | Deduplication and loop prevention (message ID + maximum hop count) | Protocol |
 | N4 | Store-and-forward: message queue for temporarily unreachable nodes | Protocol |
@@ -102,7 +102,7 @@ Features are split into a mandatory core, on which we ask to be evaluated, and o
 | E4 | 3D-printed case for the nodes |
 | E5 | Fixed node with an environmental sensor that raises alerts on the network |
 
-Open question: the maximum message length will be set after the first radio tests (roughly 150 characters, given the space taken by header and encryption).
+**Message length:** up to 100 bytes of text, about 100 characters (accented letters take two bytes). A radio packet carries at most 250 bytes (ESP-NOW limit; LoRa allows 255). Header and route take about 30 bytes and encryption at most about 105 (nonce, authentication tag and signature), so 100 bytes of text fit whichever library is chosen in #9.
 
 ### Closed membership design
 
@@ -115,13 +115,13 @@ The library that implements this scheme is chosen in #9.
 
 ## Operational requirements
 
-Five nodes are needed to demonstrate multi-hop; everonel pays for the hardware up front and it stays at school for the whole project.
+Five nodes are needed to demonstrate multi-hop. Each member pays for the parts of their own node and keeps it after the project; during the project all nodes stay at school.
 
 **Five identical complete nodes.** Every node has the same hardware (screen, buttons, battery; GPS on 1–2 of them) and the same firmware. A configuration setting decides its role: **terminal**, used to write and read messages, or **relay**, which only forwards traffic; in relay mode the screen shows relay statistics and can go to sleep. Any node can replace any other during the demo.
 
 | Component | Quantity | Notes |
 | --- | --- | --- |
-| ESP32 | 5 | 2–3 already available |
+| ESP32 | 5 | Already available |
 | LoRa module 868 MHz (SX1262 or SX1276) | 5 | European band, never 433 or 915 MHz |
 | 868 MHz antenna | 5 | Never transmit without an antenna attached |
 | OLED screen + buttons | 5 | One per node |
@@ -130,7 +130,7 @@ Five nodes are needed to demonstrate multi-hop; everonel pays for the hardware u
 | Perfboard, headers, connectors | 5 sets | Final nodes are soldered on perfboard |
 | Breadboards, jumper wires, multimeter, soldering iron | — | Already available; breadboards for prototyping only |
 
-**Budget:** about €150–200, paid up front by everonel. To be rechecked with actual prices: the estimate predates the move to five complete nodes.
+**Budget:** about €25–35 per node (ESP32 excluded), plus about €10–15 for each GPS module: about €150–200 in total. Each member pays for the parts of their own node. Parts that are cheaper in bulk (buttons, perfboard, connectors, GPS modules) are ordered once by everonel and the cost is split. Wires and small components are already available.
 
 **Assembly.** lemarino builds a reference node first and writes an assembly guide from it. Then, in a team session, every member assembles one node following the guide, and each node is labelled with its builder. A test firmware checks every node (screen, buttons, radio, battery, GPS where fitted) before it joins the network.
 
@@ -148,7 +148,7 @@ The project transmits over radio, encrypts messages and handles people's positio
 | CE conformity | Radio Equipment Directive 2014/53/EU | We use commercial modules that are already compliant; the prototype is not placed on the market |
 | Cryptography | Use is unrestricted in the EU | Only well-established libraries, no home-made algorithms |
 | Privacy (GDPR) | Messages and positions are personal data | Tests only among team members, no plaintext logs, data deleted at the end of the project |
-| Licences | Compliance with the licences of the libraries we use | Code released as open source under a compatible licence, chosen together |
+| Licences | Compliance with the licences of the libraries we use | Code released under the MIT licence, compatible with the libraries we plan to use (RadioLib: MIT; libsodium: ISC; mbedTLS: Apache 2.0) |
 | Emergency use | A prototype cannot guarantee message delivery | Clear notice: the system does not replace emergency services (112) |
 
 To verify before validation: the exact sub-band and the precise power and duty-cycle limits under the national frequency allocation plan.
@@ -178,7 +178,7 @@ Weekly commitment is flexible by role: the core needs more hours, the extensions
 
 ## Planning
 
-The project lasts 6 months from the validation of this specification; the start date will be decided together.
+The project lasts 6 months from the validation of this specification, expected in mid-December 2026, so the final evaluation is planned for mid-June 2027. The second half of December falls in the holidays: month 1 starts with reduced availability.
 
 ```mermaid
 flowchart TB
@@ -216,7 +216,7 @@ The final evaluation checks these requirements one by one with a live test. Exte
 
 | ID | Requirement | How it is verified |
 | --- | --- | --- |
-| C1 | Two nodes exchange a message without internet, Wi-Fi infrastructure or cellular network | No router or internet in use, the message appears on the other screen |
+| C1 | Two nodes exchange a message without internet, Wi-Fi infrastructure or cellular network | No router or internet in use, a 100-byte message appears on the other screen |
 | C2 | A message travels across at least 3 hops | Test mode on, the route is shown on the destination node |
 | C3 | No duplicated or looping messages | Ring network, every message arrives exactly once |
 | C4 | A message for a switched-off node arrives when it is switched back on | Turn off the destination, send, turn it back on |
