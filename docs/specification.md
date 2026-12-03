@@ -1,6 +1,6 @@
 # Open Project Specification — Emergency Mesh Network
 
-> Draft — 20 November 2026
+> Draft — 20 November 2026 · updated 3 December 2026 (radio sub-band, legal limits, fallback sub-band)
 
 ## Overview and goals
 
@@ -113,7 +113,7 @@ Five nodes are needed to demonstrate multi-hop; everonel pays for the hardware u
 | Component | Quantity | Notes |
 | --- | --- | --- |
 | ESP32 | 5 | 2–3 already available |
-| LoRa module 868 MHz (SX1262 or SX1276) | 5 | European band, never 433 or 915 MHz |
+| LoRa module 868 MHz (SX1262 or SX1276) | 5 | Must cover 869.40–869.65 MHz; 433 MHz modules (legal in the EU but limited to 10 mW) and 915 MHz modules (US band) are not used |
 | 868 MHz antenna | 5 | Never transmit without an antenna attached |
 | OLED screen + buttons | 5 | One per node |
 | LiPo battery + charging module | 5 | One per node |
@@ -135,14 +135,32 @@ The project transmits over radio, encrypts messages and handles people's positio
 
 | Area | Constraint | How we comply |
 | --- | --- | --- |
-| Radio frequencies | The 868 MHz band is licence-free for short-range devices, with limits on power and channel occupancy (duty cycle, typically 1%) | Power within limits and duty-cycle control in the firmware |
+| Radio frequencies | LoRa nodes use the sub-band **869.40–869.65 MHz** for non-specific short-range devices (band 54 of Decision 2006/771/EC as amended by Implementing Decision (EU) 2022/180): **max 500 mW e.r.p.** and **duty cycle ≤ 10%** (or equivalent spectrum-access techniques). In Italy the sub-band is in the "libero uso" regime, with no licence or authorisation, under note 110B of the national frequency allocation plan (PNRF 2022), art. 105(1)(o) of the Electronic Communications Code (D.Lgs. 259/2003). Our network is a private mesh of five nodes that carries no third-party traffic, so it falls under note 110B, not under note 110F, which requires a general authorisation for LPWAN systems | One channel at 869.525 MHz; power and duty cycle enforced in the LoRa driver (limits below). Sub-band 868.0–868.6 MHz is kept only as a build-time fallback |
 | CE conformity | Radio Equipment Directive 2014/53/EU | We use commercial modules that are already compliant; the prototype is not placed on the market |
 | Cryptography | Use is unrestricted in the EU | Only well-established libraries, no home-made algorithms |
 | Privacy (GDPR) | Messages and positions are personal data | Tests only among team members, no plaintext logs, data deleted at the end of the project |
 | Licences | Compliance with the licences of the libraries we use | Code released as open source under a compatible licence, chosen together |
 | Emergency use | A prototype cannot guarantee message delivery | Clear notice: the system does not replace emergency services (112) |
 
-To verify before validation: the exact sub-band and the precise power and duty-cycle limits under the national frequency allocation plan.
+**Radio limits enforced by the firmware (verified in C12).** The LoRa driver enforces these values itself, so no higher layer can bypass them.
+
+| Parameter | Legal limit | Firmware value | How it is enforced |
+| --- | --- | --- | --- |
+| Sub-band selection | Each sub-band has its own power and duty-cycle limits | **Sub-band P (869.40–869.65 MHz) only.** Sub-band M (868.0–868.6 MHz) is a build-time fallback, used only if P turns out to be busy or unusable. The two are never used at the same time: M would add only 36 s of airtime per hour to P's 360 s, while a single radio cannot listen on both channels at once | A compile-time radio profile (`P` default, `M` fallback); every node in the network must run the same profile. The active profile is shown on the screen and on the web page |
+| Frequency | 869.40–869.65 MHz | Centre 869.525 MHz, bandwidth 125 kHz (occupies 869.4625–869.5875 MHz) | Compile-time constants; the driver rejects any other frequency or a bandwidth that would leave the sub-band |
+| Transmit power | ≤ 500 mW e.r.p. (27 dBm e.r.p.) | e.r.p. = conducted power + antenna gain (dBi) − cable loss − 2.15 dB ≤ 27 dBm. With the module maximum (+22 dBm SX1262, +20 dBm SX1276), the limit holds for any antenna up to 7 dBi | Compile-time maximum conducted power; the driver clamps any request above it |
+| Duty cycle | ≤ 10%, where duty cycle = Σ(Ton) / Tobs and Tobs is a continuous one-hour period: at most **360 s** of transmission per node in any 3600 s | Rolling 3600 s window per node, summing the on-air time of every packet sent (own messages, relayed messages, acknowledgements); part of the budget is reserved for SOS and acknowledgements | Before each transmission the driver checks used time + packet time-on-air ≤ budget; otherwise the packet stays in the queue. The counter is shown on the screen and on the web page |
+| Spectrum access | Duty cycle or equivalent access techniques (e.g. listen-before-talk) | We use the duty-cycle option | — |
+
+**Fallback profile M (868.0–868.6 MHz), only if built with profile `M`.** Band 48 of Decision 2006/771/EC as amended by (EU) 2022/180, also covered by PNRF note 110B. The same enforcement mechanisms apply, with these values:
+
+| Parameter | Legal limit | Firmware value |
+| --- | --- | --- |
+| Frequency | 868.0–868.6 MHz | Centre 868.3 MHz, bandwidth 125 kHz (occupies 868.2375–868.3625 MHz) |
+| Transmit power | ≤ 25 mW e.r.p. (14 dBm e.r.p.) | Conducted power + antenna gain (dBi) − cable loss − 2.15 dB ≤ 14 dBm (about +14 dBm conducted with a 2 dBi antenna) |
+| Duty cycle | ≤ 1%: at most **36 s** of transmission per node in any 3600 s | Same rolling window and SOS/acknowledgement reserve as profile P |
+
+Sources: Commission Implementing Decision (EU) 2022/180 amending Decision 2006/771/EC (Annex, bands 48 and 54, and definition of duty cycle); PNRF 2022, notes 110B and 110F (Ministero delle Imprese e del Made in Italy).
 
 ## Team organisation
 
@@ -218,5 +236,5 @@ The final evaluation checks these requirements one by one with a live test. Exte
 | C9 | An SOS with position overtakes other messages | Full queue, the SOS arrives first |
 | C10 | The same protocol works on ESP-NOW and on LoRa | Same demo with both radio types |
 | C11 | The simulator runs a network of at least 10 nodes | Run the simulator and its tests |
-| C12 | Power and duty cycle stay within legal limits | Show the settings in the code and the duty-cycle counter |
+| C12 | Power and duty cycle stay within legal limits (869.40–869.65 MHz, ≤ 500 mW e.r.p., ≤ 10% duty cycle; 868.0–868.6 MHz, ≤ 25 mW e.r.p., ≤ 1% if the fallback profile is used) | Show the active radio profile; show in the code the frequency (869.525 MHz), the power cap and the duty-cycle budget (360 s per rolling hour); show the live duty-cycle counter and a transmission held back when the budget is used up |
 | C13 | An unenrolled or revoked node can neither send nor read messages | Send from an unenrolled node and from a revoked node: no member accepts their messages, and they cannot decrypt the traffic |
