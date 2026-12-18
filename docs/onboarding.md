@@ -13,13 +13,13 @@ What you need to start working on the project. Keep this file short and update i
 | **label** | issue tag: `task` (work to do) · `decision` (choice the team must make) · `bug` |
 | **milestone** | a project phase on GitHub, groups the issues of that phase |
 | **lead** | everonel, who creates issues and keeps the roadmap |
-| **N1–N12** | mandatory features in the specification |
+| **N1–N13** | mandatory features in the specification |
 | **E1–E5** | optional extensions in the specification |
-| **C1–C13** | final evaluation checklist in the specification |
+| **C1–C14** | final evaluation checklist in the specification |
 
 ## 1. What we are building
 
-An emergency messaging network: ESP32 boards with LoRa radios relay each other's messages, no internet needed. Read the [specification](specification.md). The final evaluation checks the **checklist C1–C13** at the end of it, so everything we do should serve that list.
+An emergency messaging network: ESP32 boards with LoRa radios relay each other's messages, no internet needed. Read the [specification](specification.md). The final evaluation checks the **checklist C1–C14** at the end of it, so everything we do should serve that list.
 
 ## 2. Setup
 
@@ -113,6 +113,7 @@ You don't close issues from commits: write `Closes #5` in the **pull request des
 ## 4. Rules
 
 - **Never push directly to `main`**: every change reaches `main` through a pull request
+- **We work on GitHub only.** The 42 repository (Vogsphere) is only for the evaluation: the lead pushes `main` there, nobody works on it directly
 - **Every pull request needs approval from at least one other member** before it is merged. You never merge your own unreviewed PR.
 - **Never commit the 42 subject PDFs**: the repo is public. They are ignored by `.gitignore`, so don't force them in.
 - Add files by name (`git add path/to/file`), not with `git add .`
@@ -136,7 +137,7 @@ test/             automated tests (run with pio test -e native)
 | --- | --- |
 | everonel | Lead, mesh protocol |
 | lemarino | Firmware and hardware: radio drivers, duty cycle, board bring-up, assembly guide |
-| gpirozzi | Firmware and interface: screen, buttons, GPS, minimal web page |
+| gpirozzi | Firmware and device: screen, buttons, GPS, minimal web page |
 | lotrapan | Security |
 | marboccu | Testing and integration: simulator, tests, CI |
 
